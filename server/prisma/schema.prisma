@@ -1,0 +1,155 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           String         @id @default(uuid())
+  name         String
+  email        String         @unique
+  password     String
+  phone        String?
+  role         String         @default("CUSTOMER") // CUSTOMER, ADMIN, OWNER
+  avatar       String?
+  ktpUrl       String?
+  simUrl       String?
+  isVerified   Boolean        @default(false)
+  status       String         @default("ACTIVE") // ACTIVE, INACTIVE
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  bookings     Booking[]
+  reviews      Review[]
+  notifications Notification[]
+  activityLogs ActivityLog[]
+}
+
+model Car {
+  id           String    @id @default(uuid())
+  name         String
+  category     String    // MPV, SUV, City Car, Premium
+  type         String    // e.g., "Multi-Purpose Vehicle"
+  passengers   Int
+  transmission String    // Matic, Manual
+  ac           Boolean   @default(true)
+  priceDaily   Float
+  status       String    @default("AVAILABLE") // AVAILABLE, RENTED, MAINTENANCE
+  images       String    // JSON string array of image URLs
+  rating       Float     @default(0)
+  bestSeller   Boolean   @default(false)
+  description  String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+  reviews      Review[]
+}
+
+model Booking {
+  id             String    @id @default(uuid())
+  user           User      @relation(fields: [userId], references: [id])
+  userId         String
+  car            Car       @relation(fields: [carId], references: [id])
+  carId          String
+  driver         Driver?   @relation(fields: [driverId], references: [id])
+  driverId       String?
+  serviceType    String    // LEPAS_KUNCI, DENGAN_SOPIR, CARTER
+  startDate      DateTime
+  endDate        DateTime
+  pickupLocation String?
+  status         String    @default("PENDING") // PENDING, PROCESSING, APPROVED, REJECTED, ACTIVE, COMPLETED, CANCELLED
+  totalPrice     Float
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  payment        Payment?
+  review         Review?
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  bookingId String   @unique
+  amount    Float
+  method    String?  // TRANSFER, QRIS, E-WALLET
+  proofUrl  String?
+  status    String   @default("PENDING") // PENDING, VERIFIED, REJECTED
+  type      String   @default("FULL") // DP, FULL
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Driver {
+  id           String    @id @default(uuid())
+  name         String
+  phone        String
+  licenseNo    String
+  status       String    @default("AVAILABLE") // AVAILABLE, ASSIGNED, UNAVAILABLE
+  pricePerDay  Float     @default(150000)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  bookings     Booking[]
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  car       Car      @relation(fields: [carId], references: [id])
+  carId     String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  bookingId String   @unique
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Testimonial {
+  id        String   @id @default(uuid())
+  name      String
+  role      String
+  text      String
+  rating    Int
+  avatar    String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FAQ {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  type      String   @default("SYSTEM") // BOOKING, PAYMENT, SYSTEM
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  action      String
+  description String
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+}
